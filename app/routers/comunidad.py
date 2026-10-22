@@ -39,3 +39,27 @@ def aportar_solucion(solucion: Solucion, session: Session = Depends(get_session)
     session.commit()
     session.refresh(solucion)
     return solucion
+
+@router.delete("/casos/{caso_id}")
+def eliminar_caso(caso_id: int, session: Session = Depends(get_session)):
+    """Elimina un caso publicado."""
+    caso = session.get(CasoUsuario, caso_id)
+    if not caso:
+        raise HTTPException(status_code=404, detail="Caso no encontrado.")
+    session.delete(caso)
+    session.commit()
+    return {"mensaje": "Caso eliminado exitosamente"}
+
+@router.put("/casos/{caso_id}", response_model=CasoUsuario)
+def actualizar_caso(caso_id: int, titulo_nuevo: str, experiencia_nueva: str, session: Session = Depends(get_session)):
+    """Actualiza la información de un caso existente."""
+    caso = session.get(CasoUsuario, caso_id)
+    if not caso:
+        raise HTTPException(status_code=404, detail="Caso no encontrado.")
+
+    caso.titulo = titulo_nuevo
+    caso.experiencia = experiencia_nueva
+    session.add(caso)
+    session.commit()
+    session.refresh(caso)
+    return caso
