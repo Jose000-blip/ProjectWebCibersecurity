@@ -23,10 +23,26 @@ def publicar_experiencia(caso: CasoUsuario, session: Session = Depends(get_sessi
 
 
 @router.get("/casos", response_model=List[CasoUsuario])
-def listar_casos(session: Session = Depends(get_session)):
-    casos = session.exec(select(CasoUsuario)).all()
-    return casos
+def listar_casos(
+        skip: int = 0,
+        limit: int = 10,
+        palabra_clave: str = None,
+        session: Session = Depends(get_session)
+):
+    """
+    Lista los casos. Permite paginación (skip/limit) y buscar por palabra clave en la experiencia.
+    """
+    from sqlmodel import select
 
+    query = select(CasoUsuario)
+
+    # Si el usuario escribe algo en el buscador de Swagger
+    if palabra_clave:
+        query = query.where(CasoUsuario.experiencia.contains(palabra_clave))
+
+    # Paginación
+    casos = session.exec(query.offset(skip).limit(limit)).all()
+    return casos
 
 @router.post("/soluciones", response_model=Solucion)
 def aportar_solucion(solucion: Solucion, session: Session = Depends(get_session)):
