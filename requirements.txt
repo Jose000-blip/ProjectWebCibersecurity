@@ -1,0 +1,3 @@
+fastapi~=0.159.1
+uvicorn
+sqlmodel
