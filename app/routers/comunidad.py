@@ -79,3 +79,16 @@ def actualizar_caso(caso_id: int, titulo_nuevo: str, experiencia_nueva: str, ses
     session.commit()
     session.refresh(caso)
     return caso
+
+@router.get("/casos/{caso_id}")
+def obtener_caso_con_soluciones(caso_id: int, session: Session = Depends(get_session)):
+    """Obtiene un caso específico y muestra todas las soluciones que la comunidad le ha dado."""
+    caso = session.get(CasoUsuario, caso_id)
+    if not caso:
+        raise HTTPException(status_code=404, detail="Caso no encontrado")
+
+    # Gracias a Relationship, 'caso.soluciones' ya tiene todas las respuestas
+    return {
+        "caso": caso,
+        "soluciones_comunidad": caso.soluciones
+    }
