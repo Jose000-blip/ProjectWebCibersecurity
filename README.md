@@ -23,3 +23,13 @@ Este proyecto es una API interactiva desarrollada con **FastAPI** diseñada para
    ```bash
    git clone [https://github.com/Jose000-blip/ProjectWebCibersecurity.git](https://github.com/Jose000-blip/ProjectWebCibersecurity.git)
    cd ProjectWebCibersecurity
+
+2. **Instalar dependencias**
+   pip install -r requirements.txt
+   
+3. **Ejecutar el servidor local**
+   uvicorn app.main:app --reload
+
+## Pruebas Unitarias
+El proyecto incluye pruebas automatizadas para garantizar su correcto funcionamiento. Para ejecutarlas, simplemente corre el siguiente comando en la terminal:
+* pytest
