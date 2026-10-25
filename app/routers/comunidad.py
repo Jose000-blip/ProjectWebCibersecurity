@@ -20,7 +20,7 @@ def publicar_experiencia(caso: CasoUsuario):
 
     datos = leer_csv(ARCHIVO_CASOS)
     caso.id = generar_id(datos)
-    datos.append(caso.dict())
+    datos.append(caso.model_dump())
     escribir_csv(ARCHIVO_CASOS, CAMPOS_CASOS, datos)
     return caso
 

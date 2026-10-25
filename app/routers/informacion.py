@@ -13,7 +13,7 @@ init_csv(ARCHIVO, CAMPOS)
 def crear_informacion(item: InfoItem):
     datos = leer_csv(ARCHIVO)
     item.id = generar_id(datos)
-    datos.append(item.dict())
+    datos.append(item.model_dump())
     escribir_csv(ARCHIVO, CAMPOS, datos)
     return item
 
