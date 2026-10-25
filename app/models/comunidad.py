@@ -1,23 +1,15 @@
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List
-from datetime import datetime
+from pydantic import BaseModel
+from typing import Optional
 
-class Solucion(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    id_caso: Optional[int] = Field(default=None, foreign_key="casousuario.id")
-    usuario: str
-    consejo_o_solucion: str
-
-    # Relación hacia el caso
-    caso: Optional["CasoUsuario"] = Relationship(back_populates="soluciones")
-
-class CasoUsuario(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
+class CasoUsuario(BaseModel):
+    id: Optional[int] = None
     usuario: str
     titulo: str
     experiencia: str
-    etiquetas_ia: Optional[str] = Field(default="")
-    fecha: datetime = Field(default_factory=datetime.utcnow)
+    etiquetas_ia: Optional[str] = ""
 
-    # Relación hacia las soluciones (Una lista de soluciones)
-    soluciones: List[Solucion] = Relationship(back_populates="caso")
+class Solucion(BaseModel):
+    id: Optional[int] = None
+    id_caso: int
+    usuario: str
+    consejo_o_solucion: str
