@@ -1,13 +1,30 @@
-from sqlmodel import create_engine, Session
+import csv
+import os
+from typing import List, Dict, Any
 
-# Archivo local de base de datos para la versión Alpha
-sqlite_file_name = "ciberseguridad.db"
-sqlite_url = f"sqlite:///{sqlite_file_name}"
+def init_csv(filename: str, fieldnames: List[str]):
+    """Crea el archivo CSV con sus cabeceras si no existe."""
+    if not os.path.exists(filename):
+        with open(filename, mode='w', newline='', encoding='utf-8') as f:
+            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer.writeheader()
 
-# check_same_thread es necesario en SQLite con FastAPI
-connect_args = {"check_same_thread": False}
-engine = create_engine(sqlite_url, echo=True, connect_args=connect_args)
+def leer_csv(filename: str) -> List[Dict[str, Any]]:
+    """Lee todos los registros de un CSV."""
+    if not os.path.exists(filename):
+        return []
+    with open(filename, mode='r', encoding='utf-8') as f:
+        reader = csv.DictReader(f)
+        return list(reader)
 
-def get_session():
-    with Session(engine) as session:
-        yield session
+def escribir_csv(filename: str, fieldnames: List[str], data: List[Dict[str, Any]]):
+    """Sobreescribe el CSV con los datos actualizados."""
+    with open(filename, mode='w', newline='', encoding='utf-8') as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(data)
+
+def generar_id(data: List[Dict[str, Any]]) -> int:
+    if not data:
+        return 1
+    return max(int(row['id']) for row in data) + 1
