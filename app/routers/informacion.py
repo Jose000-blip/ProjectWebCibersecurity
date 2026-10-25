@@ -1,23 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlmodel import Session, select
+from fastapi import APIRouter, HTTPException
 from typing import List
-from app.database import get_session
 from app.models.informacion import InfoItem
+from app.database import init_csv, leer_csv, escribir_csv, generar_id
 
 router = APIRouter(prefix="/informacion", tags=["Módulo Informativo"])
+ARCHIVO = "informacion.csv"
+CAMPOS = ["id", "titulo", "descripcion", "categoria"]
+
+init_csv(ARCHIVO, CAMPOS)
+
+@router.post("/", response_model=InfoItem)
+def crear_informacion(item: InfoItem):
+    datos = leer_csv(ARCHIVO)
+    item.id = generar_id(datos)
+    datos.append(item.dict())
+    escribir_csv(ARCHIVO, CAMPOS, datos)
+    return item
 
 @router.get("/{categoria}", response_model=List[InfoItem])
-def obtener_informacion(categoria: str, session: Session = Depends(get_session)):
-    statement = select(InfoItem).where(InfoItem.categoria == categoria.lower())
-    resultados = session.exec(statement).all()
+def obtener_informacion(categoria: str):
+    datos = leer_csv(ARCHIVO)
+    resultados = [item for item in datos if item["categoria"] == categoria.lower()]
     if not resultados:
         raise HTTPException(status_code=404, detail="Categoría sin datos o no encontrada.")
     return resultados
-
-@router.post("/", response_model=InfoItem)
-def crear_informacion(item: InfoItem, session: Session = Depends(get_session)):
-    """Endpoint temporal para llenar la base de datos desde Swagger"""
-    session.add(item)
-    session.commit()
-    session.refresh(item)
-    return item
