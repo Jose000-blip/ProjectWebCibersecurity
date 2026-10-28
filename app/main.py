@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 # Importar los routers
+from app.routers import informacion, comunidad, ia, estadisticas
 from app.routers import informacion, comunidad, ia
 
 app = FastAPI(
@@ -13,6 +14,7 @@ app = FastAPI(
 app.include_router(informacion.router)
 app.include_router(comunidad.router)
 app.include_router(ia.router)
+app.include_router(estadisticas.router)
 
 @app.get("/", tags=["Raíz"])
 def root():
