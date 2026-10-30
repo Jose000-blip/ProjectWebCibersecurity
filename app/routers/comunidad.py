@@ -27,6 +27,9 @@ def publicar_experiencia(caso: CasoUsuario):
 
     caso.etiquetas_ia = ", ".join(etiquetas) if etiquetas else "Amenaza Genérica"
 
+    caso.etiquetas_ia = ", ".join(etiquetas) if etiquetas else "Amenaza Genérica"
+
+    # IMPORTANTE: Generar el ID antes de guardar
     datos = leer_csv(ARCHIVO_CASOS)
     caso.id = generar_id(datos)
     datos.append(caso.model_dump())
