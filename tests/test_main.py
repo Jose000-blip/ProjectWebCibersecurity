@@ -119,17 +119,22 @@ def test_9_paginacion_de_casos():
 
 
 def test_10_eliminar_caso_existente():
-    """Verifica la eliminación correcta (DELETE) de un caso en el CSV."""
+    """Verifica la eliminación correcta (DELETE) de un caso mediante Borrado Lógico."""
     post_req = client.post("/comunidad/casos", json={"usuario": "U1", "titulo": "Test", "experiencia": "Test"})
     caso_id = post_req.json()["id"]
 
     del_req = client.delete(f"/comunidad/casos/{caso_id}")
     assert del_req.status_code == 200
-    assert "eliminado correctamente" in del_req.json()["mensaje"]
+    # Verifica que el mensaje coincida con la actualización del borrado lógico
+    assert "desactivado" in del_req.json()["mensaje"]
+
+    # Comprobar que ya no aparece en el GET listado (ya que lista solo activos)
+    get_req = client.get("/comunidad/casos")
+    assert len(get_req.json()) == 0
 
 
 def test_11_eliminar_caso_inexistente():
-    """Verifica el error 404 al intentar borrar un ID que no existe."""
+    """Valida el error 404 al intentar borrar un ID que no existe."""
     del_req = client.delete("/comunidad/casos/999")
     assert del_req.status_code == 404
 
