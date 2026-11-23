@@ -1,17 +1,17 @@
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
-from fastapi.responses import RedirectResponse
-from pydantic import ValidationError
-from sqlalchemy import or_, select
-from sqlalchemy.orm import Session, selectinload
-from starlette.datastructures import UploadFile as StarletteUploadFile
+router = APIRouter(prefix="/comunidad", tags=["Comunidad y Participación"])
 
-from app.database import get_db
-from app.models.comunidad import CasoCrear, CasoUsuario, Solucion, SolucionCrear
-from app.models.entities import CasoUsuarioDB, SolucionDB
-from app.web import templates, wants_html
+ARCHIVO_CASOS = "casos.csv"
+CAMPOS_CASOS = ["id", "usuario", "titulo", "experiencia", "etiquetas_ia", "estado"]
+
+ARCHIVO_SOLUCIONES = "soluciones.csv"
+CAMPOS_SOLUCIONES = ["id", "id_caso", "usuario", "consejo_o_solucion", "votos_utiles", "estado"]
+
+# Inicialización directa
+init_csv(ARCHIVO_CASOS, CAMPOS_CASOS)
+init_csv(ARCHIVO_SOLUCIONES, CAMPOS_SOLUCIONES)
 
 router = APIRouter(prefix="/comunidad", tags=["Comunidad y Participación"])
 UPLOAD_DIR = Path(__file__).resolve().parents[1] / "static" / "uploads"

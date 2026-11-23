@@ -13,6 +13,7 @@ router = APIRouter(prefix="/informacion", tags=["Módulo Informativo"])
 VALID_CATEGORIES = {"ataques", "defensas", "herramientas"}
 
 
+
 @router.post("/", response_model=InfoItem)
 async def crear_informacion(request: Request, db: Session = Depends(get_db)):
     if "application/json" in request.headers.get("content-type", ""):
