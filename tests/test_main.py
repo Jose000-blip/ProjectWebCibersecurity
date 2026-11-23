@@ -51,7 +51,7 @@ def test_root_html_y_json():
     html = client.get("/", headers=HTML)
     assert html.status_code == 200
     assert "text/html" in html.headers["content-type"]
-    assert "<main" in html.text and "<video" in html.text
+    assert "<main" in html.text and "youtube-nocookie.com/embed/UuuAlP7ay6U" in html.text
 
 
 def test_persistencia_relacional_y_relacion_uno_a_muchos():
