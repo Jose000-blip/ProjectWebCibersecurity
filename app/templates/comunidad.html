@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Comunidad · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">COMUNIDAD</p><h1>Reportes y respuestas</h1><p>Comparte experiencias sin incluir contraseñas, datos personales ni información sensible.</p></section>
+<section class="section two-column">
+  <aside class="panel report-panel">
+    <span class="module-code">INTAKE / INCIDENT REPORT</span>
+    <h2>Publicar un caso</h2>
+    <form action="/comunidad/casos" method="post" enctype="multipart/form-data" class="stack-form">
+      <label>Usuario<input name="usuario" required minlength="2" maxlength="80"></label>
+      <label>Título<input name="titulo" required minlength="4" maxlength="160"></label>
+      <label>Descripción del incidente<textarea name="experiencia" required minlength="10" maxlength="5000" rows="5"></textarea></label>
+      <label>Severidad<select name="severidad"><option>Media</option><option>Baja</option><option>Alta</option></select></label>
+      <label>Evidencia (opcional)<input id="evidence-file" type="file" name="imagen_evidencia" accept="image/*" aria-describedby="evidence-feedback"></label>
+      <span id="evidence-feedback" class="form-feedback" aria-live="polite"></span>
+      <p class="form-hint">Imagen PNG, JPEG, GIF o WebP; máximo 5 MB. Oculta datos personales antes de adjuntar.</p>
+      <button class="button primary" type="submit">Publicar reporte</button>
+    </form>
+  </aside>
+  <div>
+    <nav class="case-tabs" aria-label="Filtrar casos por estado">
+      <a class="{% if filtros.estado != 'Inactivo' %}selected{% endif %}" href="/comunidad/casos?estado=Activo">● Casos activos</a>
+      <a class="{% if filtros.estado == 'Inactivo' %}selected{% endif %}" href="/comunidad/casos?estado=Inactivo">◷ Histórico inactivo <span>(auditoría)</span></a>
+    </nav>
+    <form class="filter-form" action="/comunidad/casos" method="get">
+      <input type="hidden" name="estado" value="{{ filtros.estado }}">
+      <label class="sr-only" for="keyword">Buscar casos</label><input id="keyword" name="palabra_clave" placeholder="Palabra clave" value="{{ filtros.palabra_clave }}">
+      <label class="sr-only" for="categoria">Categoría IA</label><select id="categoria" name="categoria">
+        <option value="" {% if not filtros.categoria %}selected{% endif %}>Todas las amenazas</option>
+        {% for threat in ["Phishing", "Fraude Financiero", "Malware / Ransomware", "Ingeniería Social", "Amenaza Genérica"] %}<option value="{{ threat }}" {% if filtros.categoria == threat %}selected{% endif %}>{{ threat }}</option>{% endfor %}
+      </select>
+      <label class="sr-only" for="case-state">Estado</label><select id="case-state" name="estado">
+        <option value="Activo" {% if filtros.estado != "Inactivo" %}selected{% endif %}>Activos</option>
+        <option value="Inactivo" {% if filtros.estado == "Inactivo" %}selected{% endif %}>Inactivos</option>
+      </select>
+      <button class="button secondary" type="submit">Filtrar</button>
+    </form>
+    <div class="card-grid single">
+    {% for caso in casos %}
+      <article class="content-card forensic-card">
+        <div class="case-meta"><span class="case-id">CASE-{{ "%03d"|format(caso.id) }}</span><span class="badge {% if caso.estado == 'Activo' %}status-active{% else %}status-inactive{% endif %}">● {{ caso.estado|upper }}</span></div>
+        <div class="card-top"><span class="badge ai-badge">{{ caso.etiquetas_ia }}</span><span class="badge severity severity-{{ caso.severidad|lower }}">{{ caso.severidad|upper }}</span></div>
+        <h2><a href="/comunidad/casos/{{ caso.id }}">{{ caso.titulo }}</a></h2>
+        <p>{{ caso.experiencia }}</p>
+        {% if caso.imagen_evidencia %}<figure class="evidence-frame"><img src="{{ caso.imagen_evidencia }}" alt="Evidencia del incidente CASE-{{ '%03d'|format(caso.id) }}"><figcaption>EXHIBIT A · EVIDENCIA DIGITAL · CASE-{{ "%03d"|format(caso.id) }}</figcaption></figure>{% else %}<figure class="evidence-placeholder"><div aria-hidden="true">⌁</div><figcaption>NO SE ADJUNTÓ EVIDENCIA MULTIMEDIA</figcaption></figure>{% endif %}
+        <small>REPORTADO POR {{ caso.usuario|upper }} · {{ caso.fecha_creacion.strftime("%d/%m/%Y · %H:%M UTC") if caso.fecha_creacion else "" }}</small>
+        {% if not historico %}<p><button class="button danger" data-delete="/comunidad/casos/{{ caso.id }}">Desactivar caso</button></p>{% endif %}
+      </article>
+    {% else %}<p class="empty-state">No se encontraron casos en esta vista.</p>{% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Comunidad, conocimiento y prevención de incidentes de ciberseguridad.">
+  <title>{% block title %}Ciberseguridad Comunitaria{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="soc-ticker" aria-label="Estado del centro de operaciones">
+      <div class="ticker-inner">
+        <span class="ticker-live"><i class="pulse-dot"></i>SISTEMA OPERATIVO</span>
+        <span class="ticker-frame">MARCO ACTIVO <strong>MITRE ATT&amp;CK v15</strong> / <strong>NIST CSF 2.0</strong></span>
+        <span class="ticker-audit"><i class="audit-dot"></i>SOFT-DELETE ACTIVO</span>
+        <a href="/docs">API <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <nav class="navbar" aria-label="Navegación principal">
+      <a class="brand" href="/" aria-label="CyberComunidad inicio"><span class="brand-mark">C/</span> CYBER<span>COMUNIDAD</span></a>
+      <div class="nav-links">
+        <a href="/">Inicio</a><a href="/comunidad">Casos</a>
+        <a href="/informacion/">Inteligencia</a><a href="/ia">Analizador</a>
+        <a href="/dashboard">Dashboard</a>
+      </div>
+      <form class="global-search" action="/buscar" method="get" role="search">
+        <label class="sr-only" for="global-q">Buscar en la plataforma</label>
+        <span class="search-prefix" aria-hidden="true">⌕</span>
+        <input id="global-q" type="search" name="q" placeholder="Buscar casos, soluciones..." required minlength="2" maxlength="100">
+        <button type="submit" aria-label="Buscar">↵</button>
+      </form>
+    </nav>
+  </header>
+  <main id="contenido">{% block content %}{% endblock %}</main>
+  <footer class="site-footer">
+    <p><span class="brand-mark">C/</span> CYBERCOMUNIDAD · CENTRO DE INTELIGENCIA COMUNITARIA</p>
+    <p>Los análisis son apoyo educativo y no sustituyen la respuesta profesional a incidentes.</p>
+  </footer>
+  <script src="/static/js/app.js" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

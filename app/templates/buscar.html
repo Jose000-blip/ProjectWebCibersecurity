@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Búsqueda · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">BÚSQUEDA GLOBAL</p><h1>Resultados para “{{ q }}”</h1></section>
+<section class="section"><h2>Casos activos</h2><div class="card-grid">
+{% for caso in casos %}<article class="content-card"><span class="badge">{{ caso.etiquetas_ia }}</span><h3><a href="/comunidad/casos/{{ caso.id }}">{{ caso.titulo }}</a></h3><p>{{ caso.experiencia }}</p></article>{% else %}<p class="empty-state">Sin coincidencias en casos.</p>{% endfor %}
+</div></section>
+<section class="section"><h2>Artículos</h2><div class="card-grid">
+{% for item in items %}<article class="content-card"><span class="badge">{{ item.categoria }}</span><h3>{{ item.titulo }}</h3><p>{{ item.descripcion }}</p></article>{% else %}<p class="empty-state">Sin coincidencias en artículos.</p>{% endfor %}
+</div></section>
+<section class="section"><h2>Soluciones</h2><div class="card-grid">
+{% for solucion in soluciones %}<article class="content-card"><span class="case-id">CASE-{{ "%03d"|format(solucion.id_caso) }} / SOL-{{ "%03d"|format(solucion.id) }}</span><p>{{ solucion.consejo_o_solucion }}</p><small>Propuesta de {{ solucion.usuario }}</small><p><a href="/comunidad/casos/{{ solucion.id_caso }}">Abrir caso asociado ↗</a></p></article>{% else %}<p class="empty-state">Sin coincidencias en soluciones.</p>{% endfor %}
+</div></section>
+{% endblock %}

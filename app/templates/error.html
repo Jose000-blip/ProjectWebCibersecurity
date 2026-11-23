@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Error {{ status_code }} · CyberComunidad{% endblock %}
+{% block content %}
+<section class="error-page"><p class="eyebrow">NO SE PUDO COMPLETAR LA SOLICITUD</p><h1>Error {{ status_code }}</h1>
+<p>{% if message is string %}{{ message }}{% else %}Los datos enviados no son válidos.{% endif %}</p><a class="button primary" href="/">Volver al inicio</a></section>
+{% endblock %}

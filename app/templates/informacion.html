@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Conocimiento · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">BASE DE CONOCIMIENTO</p><h1>Aprendizaje práctico</h1><p>Contenido sobre amenazas, defensas y herramientas de seguridad.</p></section>
+<section class="section">
+  <nav class="category-nav" aria-label="Categorías de conocimiento">
+    <a class="{% if not categoria %}selected{% endif %}" href="/informacion/">Todo</a><a class="{% if categoria == 'ataques' %}selected{% endif %}" href="/informacion/ataques">Ataques</a><a class="{% if categoria == 'defensas' %}selected{% endif %}" href="/informacion/defensas">Defensas</a><a class="{% if categoria == 'herramientas' %}selected{% endif %}" href="/informacion/herramientas">Herramientas</a>
+  </nav>
+  <div class="card-grid">
+  {% for item in items %}
+    <article class="content-card"><span class="badge">{{ item.categoria }}</span><h2>{{ item.titulo }}</h2><p>{{ item.descripcion }}</p>
+      {% if item.imagen_url %}<figure class="evidence-frame"><img src="{{ item.imagen_url }}" alt="Ilustración: {{ item.titulo }}"><figcaption>RECURSO VISUAL · {{ item.titulo|upper }}</figcaption></figure>{% endif %}
+      {% if item.video_url %}<video class="media-frame" controls preload="metadata"><source src="{{ item.video_url }}">Video no compatible.</video>{% endif %}
+      <button class="button danger" data-delete="/informacion/{{ item.id }}">Eliminar artículo</button>
+    </article>
+  {% else %}<p class="empty-state">No hay artículos para esta categoría.</p>{% endfor %}
+  </div>
+</section>
+<section class="section panel">
+  <h2>Agregar contenido</h2>
+  <form action="/informacion/" method="post" class="stack-form">
+    <label>Título<input name="titulo" required minlength="3" maxlength="160"></label>
+    <label>Descripción<textarea name="descripcion" required minlength="10" maxlength="5000" rows="4"></textarea></label>
+    <label>Categoría<select name="categoria" required><option value="ataques">Ataques</option><option value="defensas">Defensas</option><option value="herramientas">Herramientas</option></select></label>
+    <label>URL de imagen<input name="imagen_url" type="url" maxlength="500"></label>
+    <label>URL de video<input name="video_url" type="url" maxlength="500"></label>
+    <button class="button primary" type="submit">Guardar artículo</button>
+  </form>
+</section>
+{% endblock %}

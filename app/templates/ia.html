@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Analizador IA · CyberComunidad{% endblock %}
+{% block content %}
+<section class="page-heading"><p class="eyebrow">ANÁLISIS ASISTIDO</p><h1>Analizador de incidentes</h1><p>Clasificación basada en palabras clave; verifica cualquier diagnóstico con el equipo de seguridad.</p></section>
+<section class="section two-column">
+  <form action="/ia/analizar-incidente" method="post" class="panel stack-form terminal-window">
+    <div class="terminal-bar"><span class="terminal-lights"><i></i><i></i><i></i></span><span>threat-analyzer.sh</span><span>READ ONLY / TRIAGE</span></div>
+    <p class="terminal-prompt">analyst@cyber-soc:~$ ./threat-analyzer.sh --classify</p>
+    <label>Describe lo ocurrido<textarea name="experiencia_usuario" required minlength="10" maxlength="5000" rows="8">{{ texto }}</textarea></label>
+    <button class="button primary" type="submit"><span>▶</span> Ejecutar análisis</button>
+    <small>Sin envío a terceros · El texto se procesa localmente en la aplicación.</small>
+  </form>
+  <article class="panel terminal-window diagnosis">
+    <div class="terminal-bar"><span class="terminal-lights"><i></i><i></i><i></i></span><span>analysis-output.log</span><span>{% if resultado %}COMPLETE{% else %}AWAITING INPUT{% endif %}</span></div>
+    {% if resultado %}
+    <p class="terminal-prompt">[+] Clasificación completada</p><h2>Diagnóstico</h2>
+    <div class="diagnosis-tags">{% for etiqueta in resultado.etiquetas_detectadas %}<span class="badge">{{ etiqueta }}</span>{% endfor %}<span class="badge severity severity-{{ resultado.severidad|lower }}">SEVERIDAD {{ resultado.severidad|upper }}</span></div>
+    <h3>Mitigación / respuesta inicial</h3><p>{{ resultado.recomendacion_automatica }}</p>
+    <h3>MITRE ATT&amp;CK</h3><ul class="mono-list">{% for tecnica in resultado.tecnicas_mitre %}<li>{{ tecnica }}</li>{% endfor %}</ul>
+    <h3>NIST CSF 2.0</h3><p>{{ resultado.marco_nist }}</p><small>Referencias: {{ resultado.fuente_sugerida }}</small>
+    {% else %}<p class="terminal-prompt">[i] Inserta una descripción para iniciar el análisis.</p><div class="terminal-skeleton"></div><p>El motor clasifica señales conocidas y entrega una orientación inicial. Un analista debe validar el resultado.</p>{% endif %}
+  </article>
+</section>
+{% endblock %}
