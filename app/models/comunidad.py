@@ -1,18 +1,43 @@
-from pydantic import BaseModel, Field
-from typing import Optional
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
 
 class CasoUsuario(BaseModel):
-    id: Optional[int] = Field(default=None, description="ID autogenerado")
-    usuario: str = Field(..., examples=["Jose_Admin"])
-    titulo: str = Field(..., examples=["Intento de fraude bancario"])
-    experiencia: str = Field(..., examples=["Me llegó un correo de mi banco pidiendo validar mi cuenta."])
-    etiquetas_ia: Optional[str] = Field(default="", description="Clasificación RAG")
-    estado: str = Field(default="Activo", description="Permite borrado lógico (Activo/Inactivo)")
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int | None = None
+    usuario: str = Field(min_length=2, max_length=80)
+    titulo: str = Field(min_length=4, max_length=160)
+    experiencia: str = Field(min_length=10, max_length=5000)
+    etiquetas_ia: str = "Amenaza Genérica"
+    severidad: Literal["Alta", "Media", "Baja"] = "Media"
+    imagen_evidencia: str | None = None
+    estado: Literal["Activo", "Inactivo"] = "Activo"
+    fecha_creacion: datetime | None = None
+
+
+class CasoCrear(BaseModel):
+    usuario: str = Field(min_length=2, max_length=80)
+    titulo: str = Field(min_length=4, max_length=160)
+    experiencia: str = Field(min_length=10, max_length=5000)
+    severidad: Literal["Alta", "Media", "Baja"] = "Media"
+
 
 class Solucion(BaseModel):
-    id: Optional[int] = Field(default=None)
-    id_caso: int = Field(..., description="ID del caso al que se responde", examples=[1])
-    usuario: str = Field(..., examples=["CyberExperto"])
-    consejo_o_solucion: str = Field(..., examples=["No hagas clic. Repórtalo al banco y bloquea el remitente."])
-    votos_utiles: int = Field(default=0, description="Cantidad de votos útiles de la comunidad")
-    estado: str = Field(default="Activo", description="Permite borrado lógico (Activo/Inactivo)")
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int | None = None
+    id_caso: int
+    usuario: str = Field(min_length=2, max_length=80)
+    consejo_o_solucion: str = Field(min_length=5, max_length=3000)
+    votos_utiles: int = Field(default=0, ge=0)
+    estado: Literal["Activo", "Inactivo"] = "Activo"
+    fecha_creacion: datetime | None = None
+
+
+class SolucionCrear(BaseModel):
+    id_caso: int = Field(gt=0)
+    usuario: str = Field(min_length=2, max_length=80)
+    consejo_o_solucion: str = Field(min_length=5, max_length=3000)

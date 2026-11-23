@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ caso.titulo }} · Comunidad{% endblock %}
+{% block content %}
+<section class="section detail-layout">
+  <article class="content-card forensic-card">
+    <a href="/comunidad">← Volver a comunidad</a><p><span class="badge">{{ caso.etiquetas_ia }}</span> <span class="badge severity">{{ caso.severidad }}</span></p>
+    <span class="case-id">EXPEDIENTE CASE-{{ "%03d"|format(caso.id) }} / {{ caso.estado|upper }}</span>
+    <h1>{{ caso.titulo }}</h1><p>{{ caso.experiencia }}</p>
+    {% if caso.imagen_evidencia %}<figure class="evidence-frame"><img src="{{ caso.imagen_evidencia }}" alt="Evidencia visual del incidente"><figcaption>EXHIBIT A · EVIDENCIA VISUAL DEL CASO REPORTADO</figcaption></figure>{% else %}<figure class="evidence-placeholder"><div aria-hidden="true">⌁</div><figcaption>NO SE ADJUNTÓ EVIDENCIA MULTIMEDIA</figcaption></figure>{% endif %}
+    <small>Reportado por {{ caso.usuario }} · Estado: {{ caso.estado }}</small>
+  </article>
+  <section class="panel">
+    <h2>Soluciones de la comunidad</h2>
+    {% for solucion in soluciones %}
+      <article class="solution-card"><span class="case-id">RESPONSE / SOL-{{ "%03d"|format(solucion.id) }}</span><p>{{ solucion.consejo_o_solucion }}</p><small>{{ solucion.usuario }} · {{ solucion.votos_utiles }} votos útiles</small>
+        <div><button class="button secondary" data-vote="/comunidad/soluciones/{{ solucion.id }}/votar">+1 Útil</button>
+        <button class="button danger" data-delete="/comunidad/soluciones/{{ solucion.id }}">Desactivar</button></div>
+      </article>
+    {% else %}<p class="empty-state">Aún no hay soluciones.</p>{% endfor %}
+    <h3>Aportar una solución</h3>
+    <form action="/comunidad/soluciones" method="post" class="stack-form">
+      <input type="hidden" name="id_caso" value="{{ caso.id }}">
+      <label>Usuario<input name="usuario" required minlength="2" maxlength="80"></label>
+      <label>Consejo<textarea name="consejo_o_solucion" required minlength="5" maxlength="3000" rows="4"></textarea></label>
+      <button class="button primary" type="submit">Enviar solución</button>
+    </form>
+  </section>
+</section>
+{% endblock %}
