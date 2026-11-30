@@ -14,6 +14,7 @@ from app.web import templates, wants_html
 router = APIRouter(prefix="/ia", tags=["Análisis heurístico y conocimiento comunitario"])
 
 
+
 class AnalisisRequest(BaseModel):
     experiencia_usuario: str = Field(min_length=10, max_length=5000)
 
