@@ -2,7 +2,7 @@ import os
 from collections.abc import Generator
 from typing import Any
 
-from sqlalchemy import create_engine, func, select
+from sqlalchemy import create_engine, func, inspect, select, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -31,9 +31,10 @@ def get_db() -> Generator[Session, None, None]:
 
 
 def seed_database() -> None:
-    from app.models.entities import CasoUsuarioDB, DatasetAmenazaDB, InfoItemDB, SolucionDB
+    from app.models.entities import AuditoriaDB, CasoUsuarioDB, DatasetAmenazaDB, InfoItemDB, SolucionDB
 
     Base.metadata.create_all(bind=engine)
+    _migrar_columnas_comunidad()
     with SessionLocal() as session:
         if session.scalar(select(func.count()).select_from(CasoUsuarioDB)) == 0:
             session.add_all(
@@ -46,6 +47,8 @@ def seed_database() -> None:
                             "con dominio distinto al oficial."
                         ),
                         etiquetas_ia="Phishing, Ingeniería Social",
+                        subcomunidad="r/Phishing",
+                        flair="Caso Real",
                         severidad="Alta",
                     ),
                     CasoUsuarioDB(
@@ -56,6 +59,8 @@ def seed_database() -> None:
                             "protegió el archivo antes de que se estableciera persistencia."
                         ),
                         etiquetas_ia="Phishing, Malware / Ransomware",
+                        subcomunidad="r/Ransomware",
+                        flair="Urgente",
                         severidad="Alta",
                     ),
                     CasoUsuarioDB(
@@ -66,6 +71,8 @@ def seed_database() -> None:
                             "compartir códigos de autenticación."
                         ),
                         etiquetas_ia="Ingeniería Social",
+                        subcomunidad="r/IngenieriaSocial",
+                        flair="Caso Real",
                         severidad="Media",
                     ),
                 ]
@@ -83,6 +90,7 @@ def seed_database() -> None:
                             "y revisar actividad reciente desde el sitio oficial."
                         ),
                         votos_utiles=8,
+                        votos_positivos=8,
                     )
                 )
         if session.scalar(select(func.count()).select_from(InfoItemDB)) == 0:
@@ -161,4 +169,55 @@ def seed_database() -> None:
                     ),
                 ]
             )
+        if session.scalar(select(func.count()).select_from(AuditoriaDB)) == 0:
+            session.add_all(
+                [
+                    AuditoriaDB(
+                        normativa="NIST CSF 2.0 · Phishing",
+                        descripcion="Verifica controles de identidad, correo y respuesta a suplantación.",
+                        pasos_clave="Revisar SPF/DKIM/DMARC; revocar sesiones expuestas; activar MFA; preservar el correo original.",
+                    ),
+                    AuditoriaDB(
+                        normativa="NIST SP 800-61 · Ransomware",
+                        descripcion="Lista de contención y recuperación de incidentes de malware.",
+                        pasos_clave="Aislar equipos; preservar evidencias; validar respaldos; documentar erradicación y recuperación.",
+                    ),
+                    AuditoriaDB(
+                        normativa="NIST CSF 2.0 · Fraude financiero",
+                        descripcion="Controles para reducir el impacto de fraude y compromiso de cuentas.",
+                        pasos_clave="Contactar al banco por canal oficial; bloquear medios de pago; revocar sesiones; conservar comprobantes.",
+                    ),
+                ]
+            )
         session.commit()
+
+
+def _migrar_columnas_comunidad() -> None:
+    columns = {
+        table: {column["name"] for column in inspect(engine).get_columns(table)}
+        for table in ("casos", "soluciones")
+    }
+    legacy_solution_votes = "votos_positivos" not in columns["soluciones"]
+    additions = {
+        "casos": {
+            "subcomunidad": "VARCHAR(40) NOT NULL DEFAULT 'r/General'",
+            "flair": "VARCHAR(30) NOT NULL DEFAULT 'Caso Real'",
+            "votos_positivos": "INTEGER NOT NULL DEFAULT 0",
+            "votos_negativos": "INTEGER NOT NULL DEFAULT 0",
+        },
+        "soluciones": {
+            "votos_positivos": "INTEGER NOT NULL DEFAULT 0",
+            "votos_negativos": "INTEGER NOT NULL DEFAULT 0",
+            "parent_id": "INTEGER REFERENCES soluciones(id)",
+            "es_verificada": "BOOLEAN NOT NULL DEFAULT FALSE",
+        },
+    }
+    with engine.begin() as connection:
+        for table, table_additions in additions.items():
+            for column, definition in table_additions.items():
+                if column not in columns[table]:
+                    connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {definition}"))
+        if legacy_solution_votes and "votos_utiles" in columns["soluciones"]:
+            connection.execute(
+                text("UPDATE soluciones SET votos_positivos = votos_utiles WHERE votos_positivos = 0")
+            )

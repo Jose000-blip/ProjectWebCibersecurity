@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, Float, ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -17,8 +17,12 @@ class CasoUsuarioDB(Base):
     usuario: Mapped[str] = mapped_column(String(80), nullable=False)
     titulo: Mapped[str] = mapped_column(String(160), nullable=False)
     experiencia: Mapped[str] = mapped_column(Text, nullable=False)
+    subcomunidad: Mapped[str] = mapped_column(String(40), default="r/General", nullable=False)
+    flair: Mapped[str] = mapped_column(String(30), default="Caso Real", nullable=False)
     etiquetas_ia: Mapped[str] = mapped_column(String(200), default="Amenaza Genérica")
     severidad: Mapped[str] = mapped_column(String(20), default="Media")
+    votos_positivos: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    votos_negativos: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     imagen_evidencia: Mapped[str | None] = mapped_column(String(500), nullable=True)
     estado: Mapped[str] = mapped_column(String(12), default="Activo", nullable=False)
     fecha_creacion: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
@@ -36,9 +40,19 @@ class SolucionDB(Base):
     usuario: Mapped[str] = mapped_column(String(80), nullable=False)
     consejo_o_solucion: Mapped[str] = mapped_column(Text, nullable=False)
     votos_utiles: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    votos_positivos: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    votos_negativos: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("soluciones.id"), nullable=True)
+    es_verificada: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     estado: Mapped[str] = mapped_column(String(12), default="Activo", nullable=False)
     fecha_creacion: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     caso: Mapped[CasoUsuarioDB] = relationship(back_populates="soluciones")
+    parent: Mapped["SolucionDB | None"] = relationship(
+        back_populates="respuestas", remote_side="SolucionDB.id"
+    )
+    respuestas: Mapped[list["SolucionDB"]] = relationship(
+        back_populates="parent", cascade="all, delete-orphan"
+    )
 
 
 class InfoItemDB(Base):
@@ -65,3 +79,12 @@ class DatasetAmenazaDB(Base):
     incidentes_reportados: Mapped[int] = mapped_column(Integer, nullable=False)
     costo_promedio_usd: Mapped[float] = mapped_column(Float, nullable=False)
     fuente: Mapped[str] = mapped_column(String(100), nullable=False)
+
+
+class AuditoriaDB(Base):
+    __tablename__ = "auditorias"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    normativa: Mapped[str] = mapped_column(String(160), nullable=False)
+    descripcion: Mapped[str] = mapped_column(Text, nullable=False)
+    pasos_clave: Mapped[str] = mapped_column(Text, nullable=False)
