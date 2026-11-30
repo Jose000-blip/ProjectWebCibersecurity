@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
@@ -67,6 +68,31 @@ def construir_metricas(db: Session) -> dict:
         for threat, reference in latest_reference.items()
         if coincide_vector(caso, threat)
     )
+    campaign_groups: dict[str, list[CasoUsuarioDB]] = {}
+    cutoff = datetime.now() - timedelta(days=30)
+    for caso in casos:
+        if caso.estado != "Activo" or not caso.fecha_creacion or caso.fecha_creacion < cutoff:
+            continue
+        for label in (caso.etiquetas_ia or "Amenaza Genérica").split(","):
+            key = label.strip()
+            if key and key != "Amenaza Genérica":
+                campaign_groups.setdefault(key, []).append(caso)
+    campaigns = [
+        {
+            "modalidad": key,
+            "casos": len(group),
+            "desde": min(row.fecha_creacion for row in group).strftime("%d/%m %H:%M"),
+            "hasta": max(row.fecha_creacion for row in group).strftime("%d/%m %H:%M"),
+            "ids": [row.id for row in group],
+        }
+        for key, group in sorted(
+            campaign_groups.items(),
+            key=lambda item: min(row.fecha_creacion for row in item[1]),
+            reverse=True,
+        )
+        if len(group) >= 2
+    ][:8]
+    collaborators = construir_karma(db)
     return {
         "resumen_general": {
             "total_casos_reportados": len(casos),
@@ -97,8 +123,71 @@ def construir_metricas(db: Session) -> dict:
                 for row in dataset
             ],
         },
-        "salud_plataforma": "Excelente",
+        "salud_plataforma": "Operativa",
+        "ranking_colaboradores": collaborators["ranking"],
+        "linea_tiempo_campanas": campaigns,
     }
+
+
+def construir_karma(db: Session) -> dict[str, dict]:
+    karma: Counter[str] = Counter()
+    casos = db.scalars(
+        select(CasoUsuarioDB).where(CasoUsuarioDB.estado == "Activo")
+    ).all()
+    soluciones = db.scalars(
+        select(SolucionDB).where(SolucionDB.estado == "Activo")
+    ).all()
+    for caso in casos:
+        karma[caso.usuario] += caso.votos_positivos - caso.votos_negativos
+    for solucion in soluciones:
+        karma[solucion.usuario] += solucion.votos_positivos - solucion.votos_negativos
+
+    def progreso(puntos: int) -> dict:
+        if puntos >= 10:
+            nivel, siguiente, meta = "Cazador de Phishing", "Auditor Certificado", 25
+        elif puntos >= 3:
+            nivel, siguiente, meta = "Analista", "Cazador de Phishing", 10
+        else:
+            nivel, siguiente, meta = "Novato", "Analista", 3
+        actual = max(0, puntos)
+        anterior = 10 if nivel == "Cazador de Phishing" else 3 if nivel == "Analista" else 0
+        span = max(1, meta - anterior)
+        return {
+            "rango": nivel,
+            "siguiente_rango": siguiente,
+            "siguiente_meta": meta,
+            "progreso_pct": min(100, max(0, round((actual - anterior) / span * 100))),
+            "faltan": max(0, meta - actual),
+        }
+
+    def medallas(usuario: str, puntos: int) -> list[str]:
+        authored_cases = [case for case in casos if case.usuario == usuario]
+        authored_solutions = [solution for solution in soluciones if solution.usuario == usuario]
+        badges = []
+        if authored_cases or authored_solutions:
+            badges.append("Primer Reporte")
+        if puntos >= 10 and any(
+            "phishing" in (case.etiquetas_ia or "").casefold()
+            for case in authored_cases
+        ):
+            badges.append("Cazador de Phishing")
+        if any(solution.es_verificada for solution in authored_solutions):
+            badges.append("Auditor Certificado")
+        return badges
+
+    ranking = [
+        {
+            "usuario": usuario,
+            "karma": puntos,
+            "medallas": medallas(usuario, puntos),
+            **progreso(puntos),
+        }
+        for usuario, puntos in karma.most_common(10)
+    ]
+    return {
+        usuario: {"karma": puntos, "medallas": medallas(usuario, puntos), **progreso(puntos)}
+        for usuario, puntos in karma.items()
+    } | {"ranking": ranking}
 
 
 @router.get("/", summary="Métricas y contraste con dataset")

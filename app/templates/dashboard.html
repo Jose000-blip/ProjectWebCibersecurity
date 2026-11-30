@@ -14,6 +14,20 @@
   <article class="panel"><h2>Soluciones más votadas</h2><canvas id="solutionChart" aria-label="Gráfica de soluciones" role="img"></canvas></article>
   <article class="panel"><h2>Vectores: reportes vs. referencia</h2><canvas id="datasetChart" aria-label="Comparación de participación local e histórica por vector" role="img"></canvas></article>
 </section>
+<section class="section panel">
+  <div class="section-heading"><div><p class="eyebrow">PARTICIPACIÓN COMUNITARIA</p><h2>Colaboradores destacados</h2></div><span class="case-id">KARMA POR VOTOS NETOS</span></div>
+  {% if metricas.ranking_colaboradores %}
+  <ol class="ranking-list">{% for colaborador in metricas.ranking_colaboradores %}<li class="ranked-contributor"><span class="ranking-number">{{ loop.index }}</span><span class="ranking-user">{{ colaborador.usuario }} <span class="karma-badge">{{ colaborador.rango }}</span><span class="contributor-medals">{% for medalla in colaborador.medallas %}<span class="badge">{{ medalla }}</span>{% endfor %}</span><span class="progress rank-progress" role="progressbar" aria-label="Progreso a {{ colaborador.siguiente_rango }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ colaborador.progreso_pct }}"><span class="progress-bar" style="width:{{ colaborador.progreso_pct }}%"></span></span><small>Faltan {{ colaborador.faltan }} karma para {{ colaborador.siguiente_rango }}</small></span><span class="ranking-karma">{{ colaborador.karma }} pts</span></li>{% endfor %}</ol>
+  {% else %}<p>Aún no hay actividad comunitaria suficiente para construir el ranking.</p>{% endif %}
+  <small>El karma se calcula a partir de votos positivos menos negativos en publicaciones y respuestas; sin autenticación, es una métrica demostrativa.</small>
+</section>
+<section class="section panel campaign-timeline">
+  <div class="section-heading"><div><p class="eyebrow">CORRELACIÓN TEMPORAL · 30 DÍAS</p><h2>Campañas y modalidades activas</h2></div><span class="case-id">AGRUPACIÓN POR ETIQUETAS</span></div>
+  {% if metricas.linea_tiempo_campanas %}
+  <ol class="campaign-list">{% for campaign in metricas.linea_tiempo_campanas %}<li><span class="campaign-marker"></span><div><strong>{{ campaign.modalidad }}</strong><small>{{ campaign.desde }} → {{ campaign.hasta }}</small><span>{{ campaign.casos }} casos correlacionados · {% for case_id in campaign.ids %}<a href="/comunidad/casos/{{ case_id }}">CASE-{{ "%03d"|format(case_id) }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span></div></li>{% endfor %}</ol>
+  {% else %}<p>No se detectan campañas con múltiples casos relacionados en los últimos 30 días.</p>{% endif %}
+  <small>La agrupación por etiquetas y fechas indica coincidencia temporal; no confirma que los incidentes compartan un mismo actor o campaña.</small>
+</section>
 <section class="section panel comparison-panel"><div class="section-heading"><div><p class="eyebrow">INTELLIGENCE CORRELATION</p><h2>Hallazgos por vector de ataque</h2></div><span class="case-id">LOCAL ↔ HISTÓRICO</span></div>
   <p>{{ metricas.contraste_dataset.reportes_coincidentes }} de {{ metricas.resumen_general.total_casos_reportados }} reportes coinciden con categorías disponibles del dataset.</p>
   <p>Impacto indicativo estimado: <strong>${{ "{:,.2f}".format(metricas.contraste_dataset.impacto_estimado_usd) }} USD</strong>. No es pérdida observada: aplica el costo promedio de las referencias históricas correspondientes a las categorías locales.</p>
@@ -30,14 +44,16 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
 const metrics = {{ metricas | tojson }};
+Chart.defaults.color = '#a9b8cb';
+Chart.defaults.borderColor = 'rgba(120,145,176,.16)';
 const threatLabels = Object.keys(metrics.top_amenazas_detectadas);
 const threatValues = Object.values(metrics.top_amenazas_detectadas);
-const chartColors = ['#39c6d6', '#6587ff', '#edaa59', '#a28af2', '#55c58a'];
+const chartColors = ['#22d3ee', '#10b981', '#f59e0b', '#f43f5e', '#6587ff'];
 new Chart(document.getElementById('threatChart'), {type:'bar',data:{labels:threatLabels,datasets:[{label:'Reportes',data:threatValues,backgroundColor:chartColors}]},options:{responsive:true,plugins:{legend:{display:false}}}});
-new Chart(document.getElementById('statusChart'), {type:'doughnut',data:{labels:['Activos','Inactivos'],datasets:[{data:[metrics.resumen_general.casos_activos,metrics.resumen_general.casos_historicos_inactivos],backgroundColor:['#39c6d6','#526078']}]},options:{responsive:true}});
+new Chart(document.getElementById('statusChart'), {type:'doughnut',data:{labels:['Activos','Inactivos'],datasets:[{data:[metrics.resumen_general.casos_activos,metrics.resumen_general.casos_historicos_inactivos],backgroundColor:['#10b981','#526078'],borderColor:'#0d1324'}]},options:{responsive:true}});
 const solutions = metrics.soluciones_mas_votadas;
 new Chart(document.getElementById('solutionChart'), {type:'bar',data:{labels:solutions.map(x=>x.consejo_o_solucion.slice(0,30)),datasets:[{label:'Votos útiles',data:solutions.map(x=>x.votos_utiles),backgroundColor:'#6587ff'}]},options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}}}});
 const vectors = metrics.contraste_dataset.comparativo_vectores;
-new Chart(document.getElementById('datasetChart'), {type:'bar',data:{labels:vectors.map(x=>x.tipo_amenaza),datasets:[{label:'Reportes locales (%)',data:vectors.map(x=>x.porcentaje_reportes_locales),backgroundColor:'#06b6d4'},{label:'Participación histórica (%)',data:vectors.map(x=>x.participacion_historica_pct),backgroundColor:'#10b981'}]},options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{callback:value=>`${value}%`}}}}});
+new Chart(document.getElementById('datasetChart'), {type:'bar',data:{labels:vectors.map(x=>x.tipo_amenaza),datasets:[{label:'Reportes locales (%)',data:vectors.map(x=>x.porcentaje_reportes_locales),backgroundColor:'#22d3ee'},{label:'Participación histórica (%)',data:vectors.map(x=>x.participacion_historica_pct),backgroundColor:'#10b981'}]},options:{responsive:true,scales:{y:{beginAtZero:true,ticks:{callback:value=>`${value}%`}}}}});
 </script>
 {% endblock %}

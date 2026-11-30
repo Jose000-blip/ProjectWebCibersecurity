@@ -6,13 +6,21 @@ Aplicación educativa para reportar incidentes, compartir mitigaciones, consulta
 
 ## Arquitectura
 
+- **Título**: CyberComunidad — plataforma web de ciberseguridad colaborativa.
+- **Tema**: registro comunitario de incidentes y difusión de medidas preventivas.
+- **Objetivo**: relacionar casos de ciberseguridad con soluciones propuestas por la comunidad y contextualizar los reportes con un dataset de amenazas.
+- **Repositorio**: [Jose000-blip/ProjectWebCibersecurity](https://github.com/Jose000-blip/ProjectWebCibersecurity).
+- **URL de despliegue prevista**: [plataforma-ciberseguridad.onrender.com](https://plataforma-ciberseguridad.onrender.com), derivada de `render.yaml`. En la última comprobación respondió `404` (`x-render-routing: no-server`); el despliegue público está pendiente de activar.
 - **FastAPI**: API documentada en `/docs`, rutas web y negociación de representación HTML/JSON.
 - **SQLAlchemy 2**: `CasoUsuario`, `Solucion`, `InfoItem` y `DatasetAmenaza`; SQLite local y PostgreSQL mediante `DATABASE_URL`.
 - **Pydantic V2**: validación de entradas y serialización de respuestas.
 - **Jinja2 / StaticFiles**: vistas accesibles y recursos bajo `/static`.
-- **Reglas de negocio**: casos y soluciones se desactivan (soft delete); artículos informativos se eliminan físicamente. El histórico local queda consultable con `?historico=true`.
+- **Reglas de negocio**: casos y soluciones se desactivan (soft delete); artículos informativos se eliminan físicamente. El histórico local queda consultable con `?historico=true`. Las mejoras de esquema agregan columnas de manera compatible y preservan los votos útiles existentes.
+- **CRUD relacional**: casos y soluciones permiten crear, consultar, actualizar (API `PUT` y formulario HTML) y desactivar lógicamente; cada solución conserva su relación con el caso.
 - **Contraste estadístico**: compara la proporción de reportes locales por vector con la participación del vector en el último registro disponible del dataset y estima impacto usando costos promedio. No representa pérdidas observadas.
-- **Interfaz SOC/Cyber-Forense**: telemetría de estado, expedientes identificados, consola de triage, tablas de correlación y dashboard Bento responsivo.
+- **Analizador y conocimiento incremental**: el analizador usa reglas transparentes de palabras clave, no un modelo que se entrene solo. Cada análisis consulta casos activos guardados con etiquetas coincidentes y muestra hasta tres casos y soluciones mejor valoradas; al guardar nuevos casos y recibir votos, ese contexto se actualiza sin reentrenar ni cambiar automáticamente el clasificador.
+- **Participación comunitaria**: subcomunidades, flairs, orden Hot/Top/New/Sin resolver, votos positivos/negativos, hilos de respuestas, una respuesta verificada por caso y guardados en el navegador. El karma es la suma de votos netos del autor.
+- **Interfaz**: Bootstrap 5 y estilos propios con una paleta cibersegura naranja/teal; feed comunitario responsivo inspirado en foros sociales, búsqueda, orden por actividad, publicaciones, respuestas y paneles laterales, sin replicar la marca ni los componentes de Reddit. Dashboard con gráficas.
 
 ## Ejecución local
 
@@ -42,21 +50,35 @@ Las rutas de API aceptan `Accept: application/json` (JSON). Con `Accept: text/ht
 | GET | `/comunidad` | Vista de comunidad |
 | GET, POST | `/comunidad/casos` | Listar/buscar y crear casos; admite evidencia en multipart |
 | GET | `/comunidad/casos/{id}` | Detalle HTML o caso JSON |
+| PUT | `/comunidad/casos/{id}` | Actualizar un caso activo; acepta JSON o multipart |
+| POST | `/comunidad/casos/{id}/editar` | Editar publicación desde el formulario HTML |
+| PATCH | `/comunidad/casos/{id}/votar` | Registrar voto con `{"direccion":"up"}` o `{"direccion":"down"}` |
+| GET | `/comunidad/casos/similares?titulo=...` | Sugerir expedientes relacionados antes de publicar |
+| GET | `/comunidad/perfil/{usuario}` | Resumen público de karma, medallas y soluciones verificadas |
 | DELETE | `/comunidad/casos/{id}` | Desactivar caso |
 | GET | `/comunidad/casos/{id}/soluciones` | Soluciones activas |
 | POST | `/comunidad/soluciones` | Crear solución |
-| PATCH | `/comunidad/soluciones/{id}/votar` | Registrar voto útil |
+| PUT | `/comunidad/soluciones/{id}` | Actualizar una solución activa |
+| POST | `/comunidad/soluciones/{id}/editar` | Editar respuesta desde el formulario HTML |
+| PATCH | `/comunidad/soluciones/{id}/votar` | Registrar voto positivo/negativo |
+| PATCH | `/comunidad/soluciones/{id}/verificar` | Marcar solución principal verificada |
 | DELETE | `/comunidad/soluciones/{id}` | Desactivar solución |
+| GET | `/comunidad/perfil/{usuario}` | Resumen público de karma, medallas y soluciones verificadas |
 | GET, POST | `/informacion/` | Consultar base de conocimiento / crear artículo |
 | GET | `/informacion/{ataques\|defensas\|herramientas}` | Filtrar por categoría |
 | DELETE | `/informacion/{id}` | Eliminar artículo físicamente |
+| GET, POST | `/auditorias/` | Consultar y registrar controles normativos |
 | GET | `/ia` | Analizador HTML |
 | POST | `/ia/analizar-incidente` | Clasificación y recomendaciones MITRE/NIST |
 | GET | `/estadisticas/`, `/dashboard` | Métricas JSON o dashboard HTML con gráficas |
-| GET | `/buscar?q=...` | Búsqueda global en casos activos, soluciones activas y artículos |
+| GET | `/buscar?q=...` | Búsqueda facetada: `tipo`, `subcomunidad`, `estado`, `votos_min` y `usuario` |
 | GET | `/docs` | Swagger UI / OpenAPI |
 
-El listado de casos admite `palabra_clave`, `categoria`, `estado`, `historico`, `skip` y `limit`. Las cargas de imágenes admiten JPEG, PNG, GIF o WebP hasta 5 MiB; el servidor valida extensión, MIME, firma y tamaño. El analizador orientativo devuelve severidad, pasos de mitigación, mapeo MITRE ATT&CK y prácticas NIST CSF 2.0.
+El listado de casos admite `palabra_clave`, `categoria`, `subcomunidad`, `orden` (`hot`, `top`, `new`, `sin_resolver`), `estado`, `historico`, `skip` y `limit`. Las cargas de imágenes admiten JPEG, PNG, GIF o WebP hasta 5 MiB; el servidor valida extensión, MIME, firma y tamaño. Las direcciones web e IP se neutralizan al guardar casos y respuestas para evitar clics accidentales. Checklists, historial de IA, preferencias de vista y reacciones técnicas se guardan localmente en el navegador; no se sincronizan entre usuarios. Los votos, verificación y acciones de moderación no están autenticados: son demostrativos y requieren autorización y controles anti-abuso antes de producción.
+
+La comunidad enlaza playbooks de la base informativa y controles normativos relacionados con la subcomunidad activa. Los expedientes de autor son públicos y no representan identidades autenticadas. `/buscar` combina tipo de registro, subcomunidad, estado y umbral de votos. El analizador extrae indicadores neutralizados y presenta el origen de sus recomendaciones; la proporción de fuentes no representa la probabilidad o confianza del diagnóstico.
+
+El feed incluye un reto educativo semanal y un termómetro SOC calculado con reportes activos de las últimas 24 horas. Los atajos `j`/`k`, flechas de voto, `/` y `?` ayudan a navegar; el modo proyector, reacciones, respuestas al reto y preferencias se almacenan localmente. Las publicaciones con tres o más votos negativos se colapsan con una advertencia, sin eliminar el contenido. Las sugerencias de duplicados y la matriz ATT&CK son heurísticas por coincidencia de texto, no atribución de campaña ni análisis forense confirmado.
 
 ## Despliegue
 

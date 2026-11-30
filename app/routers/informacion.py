@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import ValidationError
 from sqlalchemy import select
@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.entities import InfoItemDB
+from app.models.entities import CasoUsuarioDB
 from app.models.informacion import InfoItem
 from app.web import templates, wants_html
 
@@ -41,6 +42,7 @@ async def crear_informacion(request: Request, db: Session = Depends(get_db)):
 def obtener_informacion(
     request: Request,
     categoria: str | None = None,
+    q: str | None = Query(None, max_length=100),
     db: Session = Depends(get_db),
 ):
     query = select(InfoItemDB)
@@ -48,13 +50,41 @@ def obtener_informacion(
         if categoria.lower() not in VALID_CATEGORIES:
             raise HTTPException(status_code=404, detail="Categoría sin datos o no encontrada.")
         query = query.where(InfoItemDB.categoria == categoria.lower())
+    if q and q.strip():
+        term = f"%{q.strip()}%"
+        from sqlalchemy import or_
+        query = query.where(or_(InfoItemDB.titulo.ilike(term), InfoItemDB.descripcion.ilike(term)))
     resultados = db.scalars(query.order_by(InfoItemDB.id)).all()
     if categoria and not resultados:
         raise HTTPException(status_code=404, detail="Categoría sin datos o no encontrada.")
     if wants_html(request):
+        casos = db.scalars(
+            select(CasoUsuarioDB).where(CasoUsuarioDB.estado == "Activo")
+        ).all()
+        phases = [
+            ("Acceso inicial", "T1566 · Phishing", "Suplantación, enlaces y adjuntos", ("phishing", "correo", "enlace")),
+            ("Ejecución", "T1204 · User Execution", "Interacción con contenido sospechoso", ("adjunto", "ejecut", "malware")),
+            ("Persistencia", "T1547 · Boot or Logon Autostart", "Persistencia y compromiso de cuentas", ("persistencia", "sesión", "cuenta")),
+            ("Impacto / exfiltración", "T1486 · Data Encrypted for Impact", "Ransomware, cifrado y pérdida de disponibilidad", ("ransomware", "cifrado", "exfiltr")),
+        ]
+        matriz_tactica = [
+            {
+                "fase": fase,
+                "tecnica": tecnica,
+                "descripcion": descripcion,
+                "casos": sum(
+                    any(term in f"{case.titulo} {case.experiencia} {case.etiquetas_ia}".casefold() for term in terms)
+                    for case in casos
+                ),
+            }
+            for fase, tecnica, descripcion, terms in phases
+        ]
         return templates.TemplateResponse(
             request=request, name="informacion.html",
-            context={"items": resultados, "categoria": categoria or ""},
+            context={
+                "items": resultados, "categoria": categoria or "", "q": q or "",
+                "matriz_tactica": matriz_tactica,
+            },
         )
     return resultados
 
